@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NotesVault Pro - Cloud Notes App</title>
+    
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- ═══════════════════════════════════════════════════════════════════════
+         LOADING SCREEN
+         ═══════════════════════════════════════════════════════════════════════ -->
+    <div class="loading-screen" id="loadingScreen">
+        <div class="loading-logo">📝</div>
+        <div class="loading-spinner"></div>
+        <p class="loading-text">Connecting to Cloud...</p>
+        <p class="loading-subtext">Powered by Firebase ☁️</p>
+    </div>
+    
+    <!-- Connection Status -->
+    <div class="connection-status" id="connectionStatus"></div>
+    
+    <!-- ═══════════════════════════════════════════════════════════════════════
+         AUTHENTICATION SECTION
+         ═══════════════════════════════════════════════════════════════════════ -->
+    <div class="auth-container" id="authSection">
+        <!-- Animated Background Shapes -->
+        <div class="auth-bg-shapes">
+            <span></span>
+            <span></span>
+            <span></span>
+            <span></span>
+            <span></span>
+            <span></span>
+        </div>
+        
+        <div class="auth-card">
+            <div class="auth-header">
+                <div class="auth-logo">📝</div>
+                <h1 class="auth-title">NotesVault Pro</h1>
+                <p class="auth-subtitle">
+                    Your notes, securely in the cloud
+                    <span class="cloud-badge">☁️ Cloud Sync</span>
+                </p>
+            </div>
+            
+            <!-- Alert Message -->
+            <div class="alert" id="authAlert">
+                <span class="alert-icon"></span>
+                <span class="alert-message"></span>
+            </div>
+            
+            <!-- Login Form -->
+            <form class="auth-form" id="loginForm">
+                <div class="form-group">
+                    <label class="form-label">📧 Email Address</label>
+                    <input type="email" class="form-input" id="loginEmail" placeholder="you@example.com" autocomplete="email">
+                    <p class="form-error" id="loginEmailError"></p>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">🔒 Password</label>
+                    <div class="password-wrapper">
+                        <input type="password" class="form-input" id="loginPassword" placeholder="Enter your password" autocomplete="current-password">
+                        <button type="button" class="password-toggle" data-target="loginPassword">👁️</button>
+                    </div>
+                    <p class="form-error" id="loginPasswordError"></p>
+                </div>
+                
+                <button type="submit" class="btn btn-primary btn-full" id="loginBtn">
+                    🚀 Sign In
+                </button>
+                
+                <p class="auth-footer">
+                    Don't have an account? <a href="#" id="showSignupLink">Create one free →</a>
+                </p>
+            </form>
+            
+            <!-- Signup Form -->
+            <form class="auth-form" id="signupForm" style="display: none;">
+                <div class="form-group">
+                    <label class="form-label">👤 Full Name</label>
+                    <input type="text" class="form-input" id="signupName" placeholder="John Doe" autocomplete="name">
+                    <p class="form-error" id="signupNameError"></p>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">📧 Email Address</label>
+                    <input type="email" class="form-input" id="signupEmail" placeholder="you@example.com" autocomplete="email">
+                    <p class="form-error" id="signupEmailError"></p>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">🔒 Password</label>
+                    <div class="password-wrapper">
+                        <input type="password" class="form-input" id="signupPassword" placeholder="Min 6 characters" autocomplete="new-password">
+                        <button type="button" class="password-toggle" data-target="signupPassword">👁️</button>
+                    </div>
+                    <p class="form-error" id="signupPasswordError"></p>
+                </div>
+                
+                <button type="submit" class="btn btn-primary btn-full" id="signupBtn">
+                    ✨ Create Free Account
+                </button>
+                
+                <p class="auth-footer">
+                    Already have an account? <a href="#" id="showLoginLink">Sign in →</a>
+                </p>
+            </form>
+        </div>
+    </div>
+    
+    <!-- ═══════════════════════════════════════════════════════════════════════
+         DASHBOARD
+         ═══════════════════════════════════════════════════════════════════════ -->
+    <div class="dashboard" id="dashboard">
+        <!-- Mobile Header -->
+        <header class="mobile-header">
+            <button class="mobile-menu-btn" id="mobileMenuBtn">☰</button>
+            <div class="sidebar-logo">
+                <span>📝</span> NotesVault
+            </div>
+            <div style="width: 48px;"></div>
+        </header>
+        
+        <!-- Sidebar Backdrop (Mobile) -->
+        <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+        
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="sidebar-logo">
+                    <span>📝</span> NotesVault
+                </div>
+            </div>
+            
+            <div class="user-profile">
+                <div class="user-avatar" id="userAvatar">U</div>
+                <div class="user-info">
+                    <div class="user-name" id="userName">User</div>
+                    <div class="user-email" id="userEmail">user@email.com</div>
+                </div>
+            </div>
+            
+            <nav class="sidebar-nav">
+                <div class="nav-section">
+                    <h3 class="nav-title">📋 Categories</h3>
+                    <ul class="nav-list">
+                        <li class="nav-item">
+                            <button class="nav-link active" data-filter="all">
+                                <span class="nav-icon">📋</span> All Notes
+                                <span class="nav-badge" id="countAll">0</span>
+                            </button>
+                        </li>
+                        <li class="nav-item">
+                            <button class="nav-link" data-filter="work">
+                                <span class="category-dot work"></span> Work
+                                <span class="nav-badge" id="countWork">0</span>
+                            </button>
+                        </li>
+                        <li class="nav-item">
+                            <button class="nav-link" data-filter="personal">
+                                <span class="category-dot personal"></span> Personal
+                                <span class="nav-badge" id="countPersonal">0</span>
+                            </button>
+                        </li>
+                        <li class="nav-item">
+                            <button class="nav-link" data-filter="study">
+                                <span class="category-dot study"></span> Study
+                                <span class="nav-badge" id="countStudy">0</span>
+                            </button>
+                        </li>
+                        <li class="nav-item">
+                            <button class="nav-link" data-filter="ideas">
+                                <span class="category-dot ideas"></span> Ideas
+                                <span class="nav-badge" id="countIdeas">0</span>
+                            </button>
+                        </li>
+                    </ul>
+                </div>
+                
+                <div class="nav-section">
+                    <h3 class="nav-title">⚡ Quick Filters</h3>
+                    <ul class="nav-list">
+                        <li class="nav-item">
+                            <button class="nav-link" data-filter="pinned">
+                                <span class="nav-icon">📌</span> Pinned Notes
+                                <span class="nav-badge" id="countPinned">0</span>
+                            </button>
+                        </li>
+                    </ul>
+                </div>
+            </nav>
+            
+            <div class="sidebar-footer">
+                <div class="theme-switcher">
+                    <span class="theme-label"><span>🌙</span> Dark Mode</span>
+                    <div class="toggle-switch" id="themeToggle"></div>
+                </div>
+                <button class="logout-btn" id="logoutBtn">🚪 Logout</button>
+            </div>
+        </aside>
+        
+        <!-- Main Content -->
+        <main class="main-content">
+            <div class="main-header">
+                <div class="page-info">
+                    <h1 id="pageTitle">📋 All Notes</h1>
+                    <p id="pageSubtitle">Manage and organize your notes</p>
+                </div>
+                
+                <div class="header-actions">
+                    <div class="search-wrapper">
+                        <span class="search-icon">🔍</span>
+                        <input type="text" class="search-input" id="searchInput" placeholder="Search your notes...">
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Empty State -->
+            <div class="empty-state" id="emptyState">
+                <div class="empty-icon">📝</div>
+                <h3>No notes yet!</h3>
+                <p>Click the + button to create your first note and start organizing your thoughts</p>
+                <button class="btn btn-primary" id="emptyCreateBtn">✨ Create Your First Note</button>
+            </div>
+            
+            <!-- Notes Grid -->
+            <div class="notes-grid" id="notesGrid"></div>
+        </main>
+        
+        <!-- Floating Action Button -->
+        <button class="fab" id="fabBtn" title="Create new note">+</button>
+    </div>
+    
+    <!-- ═══════════════════════════════════════════════════════════════════════
+         NOTE MODAL
+         ═══════════════════════════════════════════════════════════════════════ -->
+    <div class="modal-overlay" id="noteModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 class="modal-title" id="modalTitle">✨ New Note</h3>
+                <button class="modal-close" id="modalClose">×</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label class="form-label">📌 Title</label>
+                    <input type="text" class="form-input" id="noteTitle" placeholder="Enter note title..." maxlength="100">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">📝 Content</label>
+                    <textarea class="form-input" id="noteContent" placeholder="Write your thoughts here..."></textarea>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">🏷️ Category</label>
+                    <select class="form-input" id="noteCategory">
+                        <option value="personal">🟢 Personal</option>
+                        <option value="work">🔴 Work</option>
+                        <option value="study">🔵 Study</option>
+                        <option value="ideas">🟡 Ideas</option>
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <label class="pin-checkbox">
+                    <input type="checkbox" id="notePinned"> 📌 Pin this note
+                </label>
+                <div style="display: flex; align-items: center; gap: 16px;">
+                    <span class="auto-save-status hidden" id="autoSaveStatus">✓ Auto-saved</span>
+                    <div class="modal-actions">
+                        <button class="btn btn-secondary" id="cancelNoteBtn">Cancel</button>
+                        <button class="btn btn-primary" id="saveNoteBtn">💾 Save Note</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- ═══════════════════════════════════════════════════════════════════════
+         DELETE CONFIRMATION MODAL
+         ═══════════════════════════════════════════════════════════════════════ -->
+    <div class="modal-overlay" id="deleteModal">
+        <div class="modal confirm-modal">
+            <div class="modal-body">
+                <div class="confirm-icon">🗑️</div>
+                <h3>Delete Note?</h3>
+                <p>This action cannot be undone. The note will be permanently deleted from cloud.</p>
+                <div class="confirm-actions">
+                    <button class="btn btn-secondary" id="cancelDeleteBtn">Cancel</button>
+                    <button class="btn btn-danger" id="confirmDeleteBtn">🗑️ Delete</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Toast Container -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <!-- Custom JavaScript -->
+    <script src="script.js"></script>
+</body>
+</html>
